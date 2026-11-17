@@ -14,14 +14,14 @@ type AuthRequest = {
   user?: {
     id: number;
     code: string;
-    role: 'ADMIN' | 'USER';
+    role: 'ADMIN' | 'USER'| 'SELLER';
   };
 };
 
 type JwtPayload = {
   id: number;
   code: string;
-  role: 'ADMIN' | 'USER';
+  role: 'ADMIN' | 'USER'| 'SELLER';
 };
 
 @Injectable()

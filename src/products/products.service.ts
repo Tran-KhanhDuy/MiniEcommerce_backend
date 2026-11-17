@@ -23,31 +23,31 @@ export class ProductsService {
   ) {}
 
   async createProduct(
-  createProductDto: CreateProductDto,
-  ownerId: number,
-  language = 'en',
+    createProductDto: CreateProductDto,
+    ownerId: number,
+    language = 'en',
   ) {
-  const { name, description, price } = createProductDto;
+    const { name, description, price } = createProductDto;
 
-  const owner = await this.usersModel.findByPk(ownerId, {
-    attributes: ['id', 'role'],
-  });
+    const owner = await this.usersModel.findByPk(ownerId, {
+      attributes: ['id', 'role'],
+    });
 
-  if (!owner) {
-    throw new BadRequestException(
-      getLanguageValue(language, 'user_not_found'),
-    );
+    if (!owner) {
+      throw new BadRequestException(
+        getLanguageValue(language, 'user_not_found'),
+      );
+    }
+
+    const product = await this.productsModel.create({
+      name,
+      description: description ?? null,
+      price: price ?? 0,
+      ownerId,
+    });
+
+    return product;
   }
-
-  const product = await this.productsModel.create({
-    name,
-    description: description ?? null,
-    price: price ?? 0,
-    ownerId,
-  });
-
-  return product;
-}
 
   async findAll(query: QueryProductDto) {
     const page = Number(query.page) || 1;
@@ -174,38 +174,36 @@ export class ProductsService {
     return this.findOne(id, language);
   }
 
-
-async deleteProduct(
-  id: number,
-  userId: number,
-  userRole: UserRole,
-  language = 'en',
-) {
-  const product = await this.productsModel.findByPk(id);
-
-  if (!product) {
-    throw new BadRequestException(
-      getLanguageValue(language, 'product_not_found'),
-    );
-  }
-
-  if (
-    userRole === UserRole.SELLER &&
-    Number(product.ownerId) !== Number(userId)
+  async deleteProduct(
+    id: number,
+    userId: number,
+    userRole: UserRole,
+    language = 'en',
   ) {
-    throw new ForbiddenException(
-      getLanguageValue(language, 'only_delete_your_own_products'),
-    );
+    const product = await this.productsModel.findByPk(id);
+
+    if (!product) {
+      throw new BadRequestException(
+        getLanguageValue(language, 'product_not_found'),
+      );
+    }
+
+    if (
+      userRole === UserRole.SELLER &&
+      Number(product.ownerId) !== Number(userId)
+    ) {
+      throw new ForbiddenException(
+        getLanguageValue(language, 'only_delete_your_own_products'),
+      );
+    }
+
+    await product.destroy();
+
+    return {
+      message: getLanguageValue(
+        language,
+        'product_deleted_successfully',
+      ),
+    };
   }
-
-  await product.destroy();
-
-  return {
-    message: getLanguageValue(
-      language,
-      'product_deleted_successfully',
-    ),
-  };
-}
-
 }

@@ -22,7 +22,7 @@ import { UsersModule } from './users/users.module';
         port: Number(config.get<string>('DB_PORT')),
         username: config.get<string>('DB_USERNAME'),
         password: config.get<string>('DB_PASSWORD'),
-        database: config.get<string>('DB_DATABASE'),
+        database: config.get<string>('DB_DATABASE'), 
         autoLoadModels: true,
         synchronize: true,
         logging: false,

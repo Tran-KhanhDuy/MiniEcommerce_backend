@@ -78,7 +78,6 @@ export class ProductsController {
     );
   }
 
-
   @Delete(':id')
   @ApiBearerAuth('JWT-auth')
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -95,5 +94,4 @@ export class ProductsController {
       language,
     );
   }
-
 }
