@@ -13,5 +13,7 @@
     "invalid_or_expired_token": "Invalid or expired token",
     "product_not_found": "Product not found",
     "product_deleted_successfully": "Product deleted successfully",
-    "only_delete_your_own_products": "You can only delete your own products"
+    "only_delete_your_own_products": "You can only delete your own products",
+    "seller_request_not_found": "You have not submitted any requests",
+    "seller_request_list_success": "Seller requests retrieved successfully"
 }

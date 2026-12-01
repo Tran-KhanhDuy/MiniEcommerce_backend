@@ -20,6 +20,7 @@ export class CreateSellerRequestDto {
   reason?: string;
 }
 
+
 export class QuerySellerRequestDto extends PagingDto{
   @ApiPropertyOptional({ enum: SellerRequestStatus })
   @IsOptional()

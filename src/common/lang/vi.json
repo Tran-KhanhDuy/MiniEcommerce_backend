@@ -13,5 +13,7 @@
     "invalid_or_expired_token": "Token không đúng hoặc hết hạn",
     "product_not_found": "Không tìm thấy sản phẩm",
     "product_deleted_successfully": "xóa sản phẩm thành công",
-    "only_delete_your_own_products": "Chỉ có thể xóa sản phẩm của chính mình"
+    "only_delete_your_own_products": "Chỉ có thể xóa sản phẩm của chính mình",
+    "seller_request_not_found": "Bạn chưa có yêu cầu nào",
+    "seller_request_list_success": "Lấy danh sách yêu cầu thành công"
 }

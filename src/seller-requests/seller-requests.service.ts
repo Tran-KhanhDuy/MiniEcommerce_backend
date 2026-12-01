@@ -1,3 +1,4 @@
+
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 
@@ -29,6 +30,7 @@ export class SellerRequestsService {
     const user = await this.usersModel.findByPk(userId, {
       attributes: ['id', 'role'],
     });
+
     if (!user) {
       throw new NotFoundException(getLanguageValue(language, 'user_not_found'));
     }
@@ -44,6 +46,7 @@ export class SellerRequestsService {
     const pendingRequest = await this.sellerRequestsModel.findOne({
       where: { userId, status: SellerRequestStatus.PENDING },
     });
+
     if (pendingRequest) {
       throw new BadRequestException(
         getLanguageValue(language, 'seller_request_already_pending'),
@@ -55,5 +58,25 @@ export class SellerRequestsService {
       userId,
       reason: reason ?? null,
     });
+  }
+
+  // GET: Find m* seller requests
+  async findMyRequest(userId: number, language = 'en') {
+    const requests = await this.sellerRequestsModel.findAll({
+      where: { userId },
+      order: [['createdAt', 'DESC']],
+    });
+
+    if (requests.length === 0) {
+      return {
+        message: getLanguageValue(language, 'seller_request_not_found'),
+        data: [],
+      };
+    }
+
+    return {
+      message: getLanguageValue(language, 'seller_request_list_success'),
+      data: requests,
+    };
   }
 }

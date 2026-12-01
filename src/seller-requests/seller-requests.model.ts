@@ -24,7 +24,7 @@ export interface SellerRequestCreationAttributes {
 }
 
 @Table({
-  tableName: 'seller_request',
+  tableName: 'seller_requests',
   timestamps: true,
 })
 export class SellerRequests extends Model<
@@ -85,10 +85,12 @@ export class SellerRequests extends Model<
   })
   declare reviewer: Users;
 
+
   @CreatedAt
   @Column(DataType.DATE)
   declare createdAt: Date;
 
+  
   @UpdatedAt
   @Column(DataType.DATE)
   declare updatedAt: Date;

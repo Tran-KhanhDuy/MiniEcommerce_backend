@@ -1,8 +1,10 @@
+
 import {
   Body,
   Controller,
   Headers,
   Post,
+  Get,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -31,6 +33,21 @@ export class SellerRequestsController {
   ) {
     return this.sellerRequestsService.createRequest(
       createSellerRequestDto,
+      req.user.id,
+      language,
+    );
+  }
+
+  // GET: Find m* seller requests
+  @Get('me')
+  @ApiBearerAuth('JWT-auth')
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Get my seller requests' })
+  findMyRequest(
+    @Req() req: any,
+    @Headers('language') language = 'en',
+  ) {
+    return this.sellerRequestsService.findMyRequest(
       req.user.id,
       language,
     );
