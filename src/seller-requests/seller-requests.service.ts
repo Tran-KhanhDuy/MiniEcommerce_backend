@@ -1,13 +1,21 @@
-
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 
 import { SellerRequestStatus } from 'src/common/enums/seller-request-status.enum';
 import { UserRole } from 'src/common/enums/user-role.enum';
 import { getLanguageValue } from 'src/common/helpers/language.helper';
 import { Users } from 'src/users/users.model';
-import { CreateSellerRequestDto } from './seller-requests.dto';
+import {
+  CreateSellerRequestDto,
+  QuerySellerRequestDto,
+} from './seller-requests.dto';
 import { SellerRequests } from './seller-requests.model';
+import { getAttributes } from 'sequelize-typescript';
+import { WhereOptions } from 'sequelize';
 
 @Injectable()
 export class SellerRequestsService {
@@ -77,6 +85,50 @@ export class SellerRequestsService {
     return {
       message: getLanguageValue(language, 'seller_request_list_success'),
       data: requests,
+    };
+  }
+
+  async findAll(query: QuerySellerRequestDto) {
+    const page = Number(query.page) || 1;
+    const limit = Number(query.limit) || 10;
+    const offset = (page - 1) * limit;
+
+    const where: WhereOptions<SellerRequests> = {};
+
+    if (query.status) {
+      where.status = query.status;
+    }
+
+    const { rows, count } = await this.sellerRequestsModel.findAndCountAll({
+      where,
+      include: [
+        {
+          model: Users,
+          as: 'user', 
+          attributes: ['id', 'code', 'name', 'phone', 'email', 'role'],
+        },
+        {
+          model: Users,
+          as: 'reviewer', 
+          attributes: ['id', 'code', 'name'],
+          required: false,
+        },
+      ],
+      limit,
+      offset,
+      order: [
+        ['createdAt', 'DESC'],
+        ['id', 'DESC'],
+      ],
+      distinct: true,
+    });
+
+    return {
+      items: rows,
+      total: count,
+      page,
+      limit,
+      totalPages: Math.ceil(count / limit),
     };
   }
 }

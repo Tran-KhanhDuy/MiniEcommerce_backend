@@ -1,4 +1,3 @@
-
 import {
   Body,
   Controller,
@@ -7,6 +6,7 @@ import {
   Get,
   Req,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 
@@ -14,7 +14,7 @@ import { UserRole } from 'src/common/enums/user-role.enum';
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
 import { RolesGuard } from 'src/common/guards/role.guard';
 import { Roles } from 'src/common/guards/roles.decorator';
-import { CreateSellerRequestDto } from './seller-requests.dto';
+import { CreateSellerRequestDto, QuerySellerRequestDto } from './seller-requests.dto';
 import { SellerRequestsService } from './seller-requests.service';
 
 @ApiTags('Seller Requests')
@@ -38,18 +38,21 @@ export class SellerRequestsController {
     );
   }
 
-  // GET: Find m* seller requests
+  // GET: Find me seller requests
   @Get('me')
   @ApiBearerAuth('JWT-auth')
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Get my seller requests' })
-  findMyRequest(
-    @Req() req: any,
-    @Headers('language') language = 'en',
-  ) {
-    return this.sellerRequestsService.findMyRequest(
-      req.user.id,
-      language,
-    );
+  findMyRequest(@Req() req: any, @Headers('language') language = 'en') {
+    return this.sellerRequestsService.findMyRequest(req.user.id, language);
+  }
+
+  @Get()
+  @ApiOperation({ summary: 'Admin lists seller requests' })
+  @ApiBearerAuth('JWT-auth')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  findAll(@Query() query: QuerySellerRequestDto) {
+    return this.sellerRequestsService.findAll(query);
   }
 }
