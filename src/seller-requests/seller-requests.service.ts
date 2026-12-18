@@ -88,7 +88,7 @@ export class SellerRequestsService {
     };
   }
 
-  async findAll(query: QuerySellerRequestDto) {
+  async findAll(query: QuerySellerRequestDto) { // new
     const page = Number(query.page) || 1;
     const limit = Number(query.limit) || 10;
     const offset = (page - 1) * limit;
@@ -131,4 +131,71 @@ export class SellerRequestsService {
       totalPages: Math.ceil(count / limit),
     };
   }
+
+  async updateStatus(id: number, adminId: number) { // hàm updateStatus hiện tại chỉ check các cơ bản. 
+  const transaction = await this.sellerRequestsModel.sequelize!.transaction();
+
+  try {
+    // 1. find seller 
+    const request = await this.sellerRequestsModel.findByPk(id, {
+      transaction,
+    });
+
+    if (!request) {
+      throw new NotFoundException('seller_request not found.');
+    }
+
+    // 2.  only accp when "PENDING"
+    if (request.status !== SellerRequestStatus.PENDING) {
+      throw new BadRequestException(
+        'This request has already been processed.',
+      );
+    }
+
+    // 3. find user who create seller_request
+    const user = await this.usersModel.findByPk(request.userId, {
+      transaction,
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found.');
+    }
+
+    // 4. check the role.
+    if (user.role !== UserRole.CUSTOMER) {
+      throw new BadRequestException(
+        'Only customers can be approved.',
+      );
+    }
+
+    // 5. update role user -> seller.
+    await user.update(
+      {
+        role: UserRole.SELLER,
+      },
+      { transaction },
+    );
+
+    // 6. upda seller_request
+    await request.update(
+      {
+        status: SellerRequestStatus.APPROVED,
+        reviewedBy: adminId,
+        reviewedAt: new Date(),
+      },
+      { transaction },
+    );
+
+    // transaction 
+    await transaction.commit();
+
+    return {
+      message: 'Request approved successfully.',
+      data: request,
+    };
+  } catch (error) {
+    await transaction.rollback();
+    throw error;
+  }
+}
 }

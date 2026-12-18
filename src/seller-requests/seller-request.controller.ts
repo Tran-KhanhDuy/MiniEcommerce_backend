@@ -7,6 +7,9 @@ import {
   Req,
   UseGuards,
   Query,
+  Patch,
+  Param,
+  ParseIntPipe,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 
@@ -38,7 +41,7 @@ export class SellerRequestsController {
     );
   }
 
-  // GET: Find me seller requests
+  // GET: Find m*->seller requests
   @Get('me')
   @ApiBearerAuth('JWT-auth')
   @UseGuards(JwtAuthGuard)
@@ -46,13 +49,28 @@ export class SellerRequestsController {
   findMyRequest(@Req() req: any, @Headers('language') language = 'en') {
     return this.sellerRequestsService.findMyRequest(req.user.id, language);
   }
-
+  
   @Get()
-  @ApiOperation({ summary: 'Admin lists seller requests' })
+  @ApiOperation({ summary: 'Admin lists seller requests' }) // new
   @ApiBearerAuth('JWT-auth')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   findAll(@Query() query: QuerySellerRequestDto) {
     return this.sellerRequestsService.findAll(query);
+  }
+  //new accp someone who love y !
+  @Patch(':id/approve')
+  @ApiOperation({ summary: 'Only Admin approves seller request' })
+  @ApiBearerAuth('JWT-auth')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  updateStatus(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: any,
+  ) {
+    return this.sellerRequestsService.updateStatus(
+      id,
+      req.user.id,
+    );
   }
 }
