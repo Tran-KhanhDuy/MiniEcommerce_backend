@@ -132,7 +132,7 @@ export class SellerRequestsService {
     };
   }
 
-  async updateStatus(id: number, adminId: number) { // hàm updateStatus hiện tại chỉ check các cơ bản. 
+  async approveRequest(id: number, adminId: number) { // hàm update hiện tại chỉ check các cơ bản. 
   const transaction = await this.sellerRequestsModel.sequelize!.transaction();
 
   try {

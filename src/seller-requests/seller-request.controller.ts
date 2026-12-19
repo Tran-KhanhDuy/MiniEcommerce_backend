@@ -64,11 +64,11 @@ export class SellerRequestsController {
   @ApiBearerAuth('JWT-auth')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
-  updateStatus(
+  approveRequest(
     @Param('id', ParseIntPipe) id: number,
     @Req() req: any,
   ) {
-    return this.sellerRequestsService.updateStatus(
+    return this.sellerRequestsService.approveRequest(
       id,
       req.user.id,
     );
