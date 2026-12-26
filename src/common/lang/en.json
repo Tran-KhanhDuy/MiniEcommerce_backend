@@ -15,5 +15,11 @@
     "product_deleted_successfully": "Product deleted successfully",
     "only_delete_your_own_products": "You can only delete your own products",
     "seller_request_not_found": "You have not submitted any requests",
-    "seller_request_list_success": "Seller requests retrieved successfully"
+    "seller_request_list_success": "Seller requests retrieved successfully",
+    "seller_request_not_found": "Seller request not found.",
+    "seller_request_already_processed": "This request has already been processed.",
+    "only_customers_can_be_approved": "Only customers can be approved.",
+    "seller_request_approved_success": "Request approved successfully.",
+    "only_customers_can_be_rejected": "Only customers can be rejected.",
+    "seller_request_rejected_success": "Request rejected successfully."
 }

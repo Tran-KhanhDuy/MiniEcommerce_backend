@@ -59,18 +59,37 @@ export class SellerRequestsController {
     return this.sellerRequestsService.findAll(query);
   }
   //new accp someone who love y !
-  @Patch(':id/approve')
-  @ApiOperation({ summary: 'Only Admin approves seller request' })
-  @ApiBearerAuth('JWT-auth')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.ADMIN)
-  approveRequest(
-    @Param('id', ParseIntPipe) id: number,
-    @Req() req: any,
-  ) {
-    return this.sellerRequestsService.approveRequest(
-      id,
-      req.user.id,
-    );
-  }
+@Patch(':id/approve')
+@ApiOperation({ summary: 'Only Admin approves seller request' })
+@ApiBearerAuth('JWT-auth')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(UserRole.ADMIN)
+approveRequest(
+  @Param('id', ParseIntPipe) id: number,
+  @Req() req: any,
+  @Headers('language') language = 'en',
+) {
+  return this.sellerRequestsService.approveRequest(
+    id,
+    req.user.id,
+    language,
+  );
+}
+//new reject someone who dont love y !
+@Patch(':id/reject')
+@ApiOperation({ summary: 'Only Admin rejects seller request' })
+@ApiBearerAuth('JWT-auth')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(UserRole.ADMIN)
+rejectRequest(
+  @Param('id', ParseIntPipe) id: number,
+  @Req() req: any,
+  @Headers('language') language = 'en',
+) {
+  return this.sellerRequestsService.rejectRequest(
+    id,
+    req.user.id,
+    language,
+  );
+}
 }
