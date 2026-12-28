@@ -9,7 +9,7 @@ import { Users } from 'src/users/users.model';
 import { OrderDetails } from './order-details.model';
 import { CreateOrderDto, QueryOrderDto } from './orders.dto';
 import { Orders } from './orders.model';
-import { Op, WhereOptions } from 'sequelize';
+import { Includeable, Op, WhereOptions } from 'sequelize';
 
 @Injectable()
 export class OrdersService {
@@ -49,18 +49,6 @@ export class OrdersService {
       },
     ];
   }
-  
-  private async findOrderOrFail(id: number, language = 'en') {
-    const order = await this.ordersModel.findByPk(id);
-
-    if (!order) {
-      throw new BadRequestException(
-        getLanguageValue(language, 'order_not_found'),
-      );
-    }
-
-    return order;
-  }
 
   async createOrder(createOrderDto: CreateOrderDto, language = 'en') {
     const { buyerId, items } = createOrderDto;
@@ -76,40 +64,48 @@ export class OrdersService {
     }
 
     const orderId = await this.sequelize.transaction(async (transaction) => {
-      const orderItems: {
-        productId: number;
-        quantity: number;
-        price: number;
-        totalPrice: number;
-      }[] = [];
+      // 1. Merge duplicate products: productId -> total quantity
+      const quantityByProduct = new Map<number, number>();
+      for (const item of items) {
+        quantityByProduct.set(
+          item.productId,
+          (quantityByProduct.get(item.productId) ?? 0) + item.quantity,
+        );
+      }
 
+      // 2. ONE query for all products (instead of one per item)
+      const products = await this.productsModel.findAll({
+        where: {
+          id: { [Op.in]: [...quantityByProduct.keys()] },
+        },
+        attributes: ['id', 'price'],
+        transaction,
+      });
+
+      // 3. If fewer products came back, at least one id doesn't exist
+      if (products.length !== quantityByProduct.size) {
+        throw new BadRequestException(
+          getLanguageValue(language, 'product_not_found'),
+        );
+      }
+
+      // 4. Build the order lines and the total in memory (no more queries)
       let totalAmount = 0;
 
-      for (const item of items) {
-        const product = await this.productsModel.findByPk(item.productId, {
-          attributes: ['id', 'price'],
-          transaction,
-        });
-
-        if (!product) {
-          throw new BadRequestException(
-            getLanguageValue(language, 'product_not_found'),
-          );
-        }
-
+      const orderItems = products.map((product) => {
         const price = Number(product.price);
-        const quantity = item.quantity;
+        const quantity = quantityByProduct.get(product.id)!;
         const totalPrice = price * quantity;
 
         totalAmount += totalPrice;
 
-        orderItems.push({
+        return {
           productId: product.id,
           quantity,
           price,
           totalPrice,
-        });
-      }
+        };
+      });
 
       const order = await this.ordersModel.create(
         {
@@ -120,17 +116,13 @@ export class OrdersService {
         { transaction },
       );
 
-      const orderDetails = orderItems.map((item) => ({
-        orderId: order.id,
-        productId: item.productId,
-        quantity: item.quantity,
-        price: item.price,
-        totalPrice: item.totalPrice,
-      }));
-
-      await this.orderDetailsModel.bulkCreate(orderDetails, {
-        transaction,
-      });
+      await this.orderDetailsModel.bulkCreate(
+        orderItems.map((item) => ({
+          orderId: order.id,
+          ...item,
+        })),
+        { transaction },
+      );
 
       return order.id;
     });
@@ -138,10 +130,12 @@ export class OrdersService {
     return this.findOne(orderId, language);
   }
 
-  async findOne(id: number, language = 'en') {
-    const order = await this.ordersModel.findByPk(id, {
-      include: this.getOrderInclude(),
-    });
+  private async findOrderOrFail(
+    id: number,
+    language = 'en',
+    include?: Includeable[],
+  ) {
+    const order = await this.ordersModel.findByPk(id, { include });
 
     if (!order) {
       throw new BadRequestException(
@@ -151,6 +145,11 @@ export class OrdersService {
 
     return order;
   }
+
+  async findOne(id: number, language = 'en') {
+    return this.findOrderOrFail(id, language, this.getOrderInclude());
+  }
+
   async findAll(query: QueryOrderDto) {
     const orderWhere: WhereOptions<Orders> = {};
 
@@ -196,16 +195,6 @@ export class OrdersService {
       totalPages: Math.ceil(count / limit),
     };
   }
-  async cancelOrder(id: number, language = 'en') {
-    const order = await this.findOrderOrFail(id, language);
-
-    await order.update({
-      status: OrderStatus.CANCELLED,
-    });
-
-    return this.findOne(id, language);
-  }
-
   async payOrder(id: number, language = 'en') {
     const order = await this.findOrderOrFail(id, language);
 
@@ -218,6 +207,19 @@ export class OrdersService {
     await order.update({
       status: OrderStatus.PAID,
     });
+
+    return this.findOne(id, language);
+  }
+
+  async cancelOrder(id: number, language = 'en') {
+    const order = await this.findOrderOrFail(id, language);
+
+    if (order.status == OrderStatus.PENDING) {
+      throw new BadRequestException(
+        getLanguageValue(language, 'order_cannot_be_cancelled'),
+      );
+    }
+    await order.update({ status: OrderStatus.CANCELLED });
 
     return this.findOne(id, language);
   }

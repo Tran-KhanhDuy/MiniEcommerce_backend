@@ -47,7 +47,7 @@ export class SellerRequests extends Model<
     type: DataType.ENUM(
       SellerRequestStatus.PENDING,
       SellerRequestStatus.APPROVED,
-      SellerRequestStatus.REJECCTED,
+      SellerRequestStatus.REJECTED,
     ),
     allowNull: false,
     defaultValue: SellerRequestStatus.PENDING,
