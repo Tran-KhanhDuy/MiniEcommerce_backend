@@ -88,7 +88,8 @@ export class SellerRequestsService {
     };
   }
 
-  async findAll(query: QuerySellerRequestDto) { // new
+  async findAll(query: QuerySellerRequestDto) {
+    // new
     const page = Number(query.page) || 1;
     const limit = Number(query.limit) || 10;
     const offset = (page - 1) * limit;
@@ -104,12 +105,12 @@ export class SellerRequestsService {
       include: [
         {
           model: Users,
-          as: 'user', 
+          as: 'user',
           attributes: ['id', 'code', 'name', 'phone', 'email', 'role'],
         },
         {
           model: Users,
-          as: 'reviewer', 
+          as: 'reviewer',
           attributes: ['id', 'code', 'name'],
           required: false,
         },
@@ -132,116 +133,91 @@ export class SellerRequestsService {
     };
   }
 
- async approveRequest(id: number, adminId: number, language = 'en') {
-  const transaction = await this.sellerRequestsModel.sequelize!.transaction();
-
-  try {
-    // 1. Find seller request
-    const request = await this.sellerRequestsModel.findByPk(id, {
-      transaction,
-    });
-
-    if (!request) {
-      throw new NotFoundException(
-        getLanguageValue(language, 'seller_request_not_found'),
-      );
-    }
-
-    // 2. Only approve PENDING requests
-    if (request.status !== SellerRequestStatus.PENDING) {
-      throw new BadRequestException(
-        getLanguageValue(language, 'seller_request_already_processed'),
-      );
-    }
-
-    // 3. Find user who created the request
-    const user = await this.usersModel.findByPk(request.userId, {
-      transaction,
-    });
-
-    if (!user) {
-      throw new NotFoundException(
-        getLanguageValue(language, 'user_not_found'),
-      );
-    }
-
-    // 4. Check user's role
-    if (user.role !== UserRole.CUSTOMER) {
-      throw new BadRequestException(
-        getLanguageValue(language, 'only_customers_can_be_approved'),
-      );
-    }
-
-    // 5. Update user role to SELLER
-    await user.update(
-      {
-        role: UserRole.SELLER,
-      },
-      { transaction },
+  async approveRequest(id: number, adminId: number, language = 'en') {
+    return this.reviewRequest(
+      id,
+      adminId,
+      SellerRequestStatus.APPROVED,
+      language,
     );
+  }
 
-    // 6. Update seller request
-    await request.update(
-      {
-        status: SellerRequestStatus.APPROVED,
-        reviewedBy: adminId,
-        reviewedAt: new Date(),
-      },
-      { transaction },
+  async rejectRequest(id: number, adminId: number, language = 'en') {
+    return this.reviewRequest(
+      id,
+      adminId,
+      SellerRequestStatus.REJECTED,
+      language,
     );
+  }
 
-    await transaction.commit();
+  private async reviewRequest(
+    id: number,
+    adminId: number,
+    decision: SellerRequestStatus.APPROVED | SellerRequestStatus.REJECTED,
+    language: string,
+  ) {
+    const request = await this.sellerRequestsModel.sequelize!.transaction(
+      async (transaction) => {
+        const request = await this.sellerRequestsModel.findByPk(id, {
+          transaction,
+          lock: transaction.LOCK.UPDATE, // second admin waits here
+        });
+
+        if (!request) {
+          throw new NotFoundException(
+            getLanguageValue(language, 'seller_request_not_found'),
+          );
+        }
+
+        if (request.status !== SellerRequestStatus.PENDING) {
+          throw new BadRequestException(
+            getLanguageValue(language, 'seller_request_already_processed'),
+          );
+        }
+
+        // Only approving changes the user's role
+        if (decision === SellerRequestStatus.APPROVED) {
+          const user = await this.usersModel.findByPk(request.userId, {
+            transaction,
+          });
+
+          if (!user) {
+            throw new NotFoundException(
+              getLanguageValue(language, 'user_not_found'),
+            );
+          }
+
+          if (user.role !== UserRole.CUSTOMER) {
+            throw new BadRequestException(
+              getLanguageValue(language, 'only_customers_can_be_approved'),
+            );
+          }
+
+          await user.update({ role: UserRole.SELLER }, { transaction });
+        }
+
+        await request.update(
+          {
+            status: decision,
+            reviewedBy: adminId,
+            reviewedAt: new Date(),
+          },
+          { transaction },
+        );
+
+        return request;
+      },
+    );
 
     return {
-      message: getLanguageValue(language, 'seller_request_approved_success'),
+      message: getLanguageValue(
+        language,
+        decision === SellerRequestStatus.APPROVED
+          ? 'seller_request_approved_success'
+          : 'seller_request_rejected_success',
+      ),
       data: request,
     };
-  } catch (error) {
-    await transaction.rollback();
-    throw error;
   }
-}
-async rejectRequest(id: number, adminId: number, language = 'en') {
-  const transaction = await this.sellerRequestsModel.sequelize!.transaction();
-
-  try {
-    // 1. Find seller request
-    const request = await this.sellerRequestsModel.findByPk(id, {
-      transaction,
-    });
-
-    if (!request) {
-      throw new NotFoundException(
-        getLanguageValue(language, 'seller_request_not_found'),
-      );
-    }
-
-    // 2. Only reject PENDING requests
-    if (request.status !== SellerRequestStatus.PENDING) {
-      throw new BadRequestException(
-        getLanguageValue(language, 'seller_request_already_processed'),
-      );
-    }
-
-    // 3. Update seller request status to REJECCTED
-    await request.update(
-      {
-        status: SellerRequestStatus.REJECCTED,
-        reviewedBy: adminId,
-        reviewedAt: new Date(),
-      },
-      { transaction },
-    );
-
-    await transaction.commit();
-
-    return {
-      message: getLanguageValue(language, 'seller_request_rejected_success'),
-      data: request,
-    };
-  } catch (error) {
-    await transaction.rollback();
-    throw error;
-  }
-}
 }
