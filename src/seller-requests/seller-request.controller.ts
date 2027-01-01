@@ -44,7 +44,8 @@ export class SellerRequestsController {
   // GET: Find m*->seller requests
   @Get('me')
   @ApiBearerAuth('JWT-auth')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.CUSTOMER)
   @ApiOperation({ summary: 'Get my seller requests' })
   findMyRequest(@Req() req: any, @Headers('language') language = 'en') {
     return this.sellerRequestsService.findMyRequest(req.user.id, language);

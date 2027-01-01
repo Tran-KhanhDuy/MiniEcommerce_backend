@@ -14,7 +14,6 @@ import {
   QuerySellerRequestDto,
 } from './seller-requests.dto';
 import { SellerRequests } from './seller-requests.model';
-import { getAttributes } from 'sequelize-typescript';
 import { WhereOptions } from 'sequelize';
 
 @Injectable()

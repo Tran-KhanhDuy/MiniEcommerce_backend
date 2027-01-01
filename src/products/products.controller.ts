@@ -57,7 +57,7 @@ export class ProductsController {
   @Get(':id')
   @ApiBearerAuth('JWT-auth')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @Roles(UserRole.ADMIN,  UserRole.SELLER)
   findOne(
     @Param('id', ParseIntPipe) id: number,
   ) {
