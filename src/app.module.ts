@@ -6,7 +6,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ProductsModule } from './products/products.module';
 import { UsersModule } from './users/users.module';
-
+import { SellerRequestsModule } from './seller-requests/seller-requests.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -35,6 +35,7 @@ import { UsersModule } from './users/users.module';
     UsersModule,
     ProductsModule,
     OrdersModule,
+    SellerRequestsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
